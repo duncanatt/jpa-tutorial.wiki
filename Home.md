@@ -278,7 +278,7 @@ public class Person
   @Override
   public boolean equals(Object obj)
   {
-    if (obj != null && obj instanceof Client)
+    if (obj != null && obj instanceof Person)
     {
       Person person = (Person) obj;
       return identification.equals(person.identification);
