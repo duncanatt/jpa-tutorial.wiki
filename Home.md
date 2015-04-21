@@ -216,6 +216,7 @@ The `Person` entity used in this tutorial is created as follows:
 ```java
 /**
  * Represents the Person entity in the database.
+ */
 @Entity
 @Table(name = "persons")
 @NamedQueries({
@@ -239,19 +240,19 @@ public class Person
   private Long id;
 
   /**
-   * The unique person identification number.
+   * The unique Person identification number.
    */
   @Column(name = "identification", nullable = false, unique = true)
   private String identification;
 
   /**
-   * The person name.
+   * The Person name.
    */
   @Column(name = "name", nullable = false)
   private String name;
 
   /**
-   * The person surname.
+   * The Person surname.
    */
   @Column(name = "surname", nullable = false)
   private String surname;
