@@ -115,57 +115,271 @@ In application servers or other containers, such as Spring, you do not have to m
     * If something goes wrong, the transaction is not committed, but the `EntityManager` is still closed. This prevents connection leaks.
     * The developer can customize over which Java exceptions the transaction ought to roll back, or otherwise.
 
-```java
-  /**
-   * Creates a new person in the database.
-   *
-   * @param person The new entity to create.
-   *
-   * @return The new person.
-   */
-  @Transactional
-  public Person create(Person person)
-  {
-    manager.persist(person);
-    return person;
-  }
-
-  /**
-   * Reads an existing person from the database using the specified id.
-   *
-   * @param id The id which uniquely identifies the person.
-   *
-   * @return The person identified by the id.
-   */
-  @Transactional
-  public Person read(Long id)
-  {
-    return manager.find(Person.class, id);
-  }
-
-  /**
-   * Updates an existing person in the database.
-   *
-   * @param person The existing person to be updated.
-   *
-   * @return The updated person.
-   */
-  @Transactional
-  public Person update(Person person)
-  {
-    return manager.merge(person);
-  }
-
-  /**
-   * Deletes an existing person from the database.
-   *
-   * @param person The person to be deleted.
-   */
-  @Transactional
-  public void delete(Person person)
-  {
-    person = manager.merge(person);
-    manager.remove(person);
-  }
-```
+    ```java
+      /**
+       * Creates a new person in the database.
+       *
+       * @param person The new person to create.
+       *
+       * @return The new person.
+       */
+      @Transactional
+      public Person create(Person person)
+      {
+        manager.persist(person);
+        return person;
+      }
+    
+      /**
+       * Reads an existing person from the database using the specified id.
+       *
+       * @param id The id which uniquely identifies the person.
+       *
+       * @return The person identified by the id.
+       */
+      @Transactional
+      public Person read(Long id)
+      {
+        return manager.find(Person.class, id);
+      }
+    
+      /**
+       * Updates an existing person in the database.
+       *
+       * @param person The existing person to be updated.
+       *
+       * @return The updated person.
+       */
+      @Transactional
+      public Person update(Person person)
+      {
+        return manager.merge(person);
+      }
+    
+      /**
+       * Deletes an existing person from the database.
+       *
+       * @param person The person to be deleted.
+       */
+      @Transactional
+      public void delete(Person person)
+      {
+        person = manager.merge(person);
+        manager.remove(person);
+      }
+    ```
     * Transaction semantics are a little involved, so if you need any information, you best look it up.
+    
+1. Configure the Spring application context. This will provide the container-managed persistence (CMP) services:
+
+    ```xml
+      <!-- Activate annotation configuration for beans already registered with the application context. -->
+      <context:annotation-config/>
+    
+      <!-- Configure transaction manager to process @Transactional annotations. -->
+      <tx:annotation-driven transaction-manager="transactionManager"/>
+    
+      <!-- Configure entity manager factory to use the MyTest Persistence Unit. -->
+      <bean id="entityManagerFactory" class="org.springframework.orm.jpa.LocalContainerEntityManagerFactoryBean">
+        <property name="persistenceUnitName" value="MyTestPU"/>
+        <property name="dataSource" ref="dataSource"/>
+        <property name="jpaVendorAdapter">
+          <bean class="org.springframework.orm.jpa.vendor.HibernateJpaVendorAdapter">
+            <property name="showSql" value="false"/>
+            <property name="generateDdl" value="false"/>
+            <property name="databasePlatform" value="org.hibernate.dialect.MySQL5Dialect"/>
+          </bean>
+        </property>
+      </bean>
+    
+      <!--
+        Configure the transaction manager which handles transactions on methods marked with
+        @Transactional annotations.
+      -->
+      <bean id="transactionManager" class="org.springframework.orm.jpa.JpaTransactionManager">
+        <property name="entityManagerFactory" ref="entityManagerFactory"/>
+      </bean>
+    
+      <!-- Configure data source to connect MySQL instance. -->
+      <bean id="dataSource" class="org.springframework.jdbc.datasource.DriverManagerDataSource">
+        <property name="driverClassName" value="com.mysql.jdbc.Driver"/>
+        <property name="url" value="${db.url}"/>
+        <property name="username" value="${db.username}"/>
+        <property name="password" value="${db.password}"/>
+      </bean>
+    ```
+
+Creating entities
+-----------------
+
+The `Person` entity used in this tutorial is created as follows:
+```java
+/**
+ * Represents the Person entity in the database.
+@Entity
+@Table(name = "persons")
+@NamedQueries({
+    @NamedQuery(name = "Person.findByName",
+        query = "SELECT p " +
+                "FROM Person p " +
+                "WHERE p.name=:name"),
+    @NamedQuery(name = "Person.findByIdentification",
+        query = "SELECT p " +
+                "FROM Person p " +
+                "WHERE p.identification=:identification")
+})
+public class Person
+{
+  /**
+   * The internal Person ID.
+   */
+  @Id
+  @Column(name = "id", nullable = false, unique = true)
+  @GeneratedValue(strategy = GenerationType.AUTO)
+  private Long id;
+
+  /**
+   * The unique person identification number.
+   */
+  @Column(name = "identification", nullable = false, unique = true)
+  private String identification;
+
+  /**
+   * The person name.
+   */
+  @Column(name = "name", nullable = false)
+  private String name;
+
+  /**
+   * The person surname.
+   */
+  @Column(name = "surname", nullable = false)
+  private String surname;
+
+  /**
+   * Returns a hash code value for this object.
+   *
+   * @return A hash code value for this object.
+   */
+  @Override
+  public int hashCode()
+  {
+    return identification.hashCode();
+  }
+
+  /**
+   * Indicates whether some other object is equal to this one.
+   *
+   * @param obj The reference object with which to compare.
+   *
+   * @return {@code true} if this object is the same as the argument, otherwise {@code false} is returned.
+   */
+  @Override
+  public boolean equals(Object obj)
+  {
+    if (obj != null && obj instanceof Client)
+    {
+      Person person = (Person) obj;
+      return identification.equals(person.identification);
+    }
+
+    return false;
+  }
+
+  /**
+   * Returns a string representation of this object.
+   *
+   * @return A string representation of this object.
+   */
+  @Override
+  public String toString()
+  {
+    return "Person{" +
+           "id=" + id +
+           ", identification='" + identification + '\'' +
+           ", name='" + name + '\'' +
+           ", surname='" + surname + '\'',
+           '}';
+  }
+
+  /**
+   * Returns the internal Person ID.
+   *
+   * @return The internal Person ID.
+   */
+  public Long getId()
+  {
+    return id;
+  }
+
+  /**
+   * Sets the new internal Person ID.
+   *
+   * @param id The new internal Person ID.
+   */
+  public void setId(Long id)
+  {
+    this.id = id;
+  }
+
+  /**
+   * Returns the unique Person identification number.
+   *
+   * @return The unique Person identification number.
+   */
+  public String getIdentification()
+  {
+    return identification;
+  }
+
+  /**
+   * Sets the new unique Person identification number.
+   *
+   * @param identification The new unique Person identification number.
+   */
+  public void setIdentification(String identification)
+  {
+    this.identification = identification;
+  }
+
+  /**
+   * Returns the Person name.
+   *
+   * @return The Person name.
+   */
+  public String getName()
+  {
+    return name;
+  }
+
+  /**
+   * Sets the new Person name.
+   *
+   * @param name The new Person name.
+   */
+  public void setName(String name)
+  {
+    this.name = name;
+  }
+
+  /**
+   * Returns the Person surname.
+   *
+   * @return The Person surname.
+   */
+  public String getSurname()
+  {
+    return surname;
+  }
+
+  /**
+   * Sets the new Person surname.
+   *
+   * @param surname The new Person surname.
+   */
+  public void setSurname(String surname)
+  {
+    this.surname = surname;
+  }
+}
+```
