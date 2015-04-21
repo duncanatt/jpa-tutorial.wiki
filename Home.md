@@ -42,3 +42,42 @@ This is how you would use JPA in non-container-managed persistence.
     ```
     * The `EntityManager` is _not_ thread-safe.
     * The `EntityManager` is meant to be used on its own, exactly as a JDBC `Connection` would be used.
+
+1. Use the created `EntityManager` to perform operations on the database. A pattern similar to the following is recommended:
+
+    ```java
+        // Create a new entity.
+        MyEntity entity = new MyEntity();
+        entity.setName("Duncan");
+        entity.setSurname("Attard");
+    
+        // The entity transaction.
+        EntityTransaction transaction = null;
+    
+        try
+        {
+          // Get transaction.
+          transaction = manager.getTransaction();
+    
+          // Begin transaction.
+          transaction.begin();
+    
+          // Persist entity.
+          manager.persist(entity);
+    
+          // Commit transaction.
+          transaction.commit();
+        }
+        catch (Exception ex)
+        {
+          // An unknown exception occurred.
+          if (transaction != null && transaction.isActive())
+            transaction.rollback();
+        }
+        finally
+        {
+          // Close entity manager.
+          if (manager != null && manager.isOpen())
+            manager.close();
+        }
+    ```
