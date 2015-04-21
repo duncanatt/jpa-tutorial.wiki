@@ -2,6 +2,7 @@
 Introduction to JPA.
 
 This is how you would use JPA in non-container-managed persistence.
+-------------------------------------------------------------------
 
 1. Create a `persistence.xml` configuration file in `/META-INF/persistence.xml`.
 
@@ -11,7 +12,7 @@ This is how you would use JPA in non-container-managed persistence.
       <persistence-unit name="MyTestPU" transaction-type="RESOURCE_LOCAL">
         <provider>org.hibernate.ejb.HibernatePersistence</provider>
         <non-jta-data-source>java:comp/env/jdbc/my-test-db</non-jta-data-source>
-        <class>org.example.model.MyEntity</class>
+        <class>org.example.model.Person</class>
         <exclude-unlisted-classes>true</exclude-unlisted-classes>
       </persistence-unit>
     </persistence>
@@ -47,9 +48,9 @@ This is how you would use JPA in non-container-managed persistence.
 
     ```java
         // Create a new entity.
-        MyEntity entity = new MyEntity();
-        entity.setName("Duncan");
-        entity.setSurname("Attard");
+        MyEntity person= new MyEntity();
+        person.setName("Duncan");
+        person.setSurname("Attard");
     
         // The entity transaction.
         EntityTransaction transaction = null;
@@ -63,7 +64,7 @@ This is how you would use JPA in non-container-managed persistence.
           transaction.begin();
     
           // Persist entity.
-          manager.persist(entity);
+          manager.persist(person);
     
           // Commit transaction.
           transaction.commit();
@@ -81,3 +82,90 @@ This is how you would use JPA in non-container-managed persistence.
             manager.close();
         }
     ```
+
+This is how you would use JPA in container-managed persistence.
+---------------------------------------------------------------
+
+In application servers or other containers, such as Spring, you do not have to manually create the `EntityManagerFactory`, manually obtain `EntityManager` instances, or even manage transactions. These services are all provided by the container. In our example, we will consider Spring.
+
+1. Create a `persistence.xml` file in `/META-INF/persistence.xml`:
+    ```xml
+    <?xml version="1.0" encoding="UTF-8"?>
+    <persistence xmlns="http://java.sun.com/xml/ns/persistence" version="2.0">
+      <persistence-unit name="MyTestPU" transaction-type="RESOURCE_LOCAL">
+        <description>Provides connection to My Test data source.</description>
+        <class>org.example.model.Person</class>
+        <exclude-unlisted-classes>true</exclude-unlisted-classes>
+      </persistence-unit>
+    </persistence>
+    ```
+
+1. In the DAO class, inject `EntityManager` instances using the `@PersistenceContext` annotation. This annotation is a standard _jee_ annotation, which is supported by Spring. It designates the field annotated with it as injectable, and therefore, takes care of automatically providing a new and open `EntityManager` each time a method in the DAO class is invoked. All this procedure is achieved through the use of Spring auto-proxying. The `EntityManager` is automatically closed, and the underlying JDBC connection closed (or returned to the pool, if one has been configured), as soon as the method execution ends.
+
+    ```java
+      /**
+       * The entity manager interfacing with the database.
+       */
+      @PersistenceContext
+      protected EntityManager manager;
+    ```
+
+1. Typically, DAO methods invoking persistence methods on the `EntityManager` utilize use transaction demarcation, by applying `@Transactional` annotations. This special annotation, which is also processed automatically by the container, will open a new transaction over the `EntityManager`. Then it applies the following semantics:
+    * If all goes OK, the transaction is automatically committed, and the `EntityManager` is closed.
+    * If something goes wrong, the transaction is not committed, but the `EntityManager` is still closed. This prevents connection leaks.
+    * The developer can customize over which Java exceptions the transaction ought to roll back, or otherwise.
+
+```java
+  /**
+   * Creates a new person in the database.
+   *
+   * @param person The new entity to create.
+   *
+   * @return The new person.
+   */
+  @Transactional
+  public Person create(Person person)
+  {
+    manager.persist(person);
+    return person;
+  }
+
+  /**
+   * Reads an existing person from the database using the specified id.
+   *
+   * @param id The id which uniquely identifies the person.
+   *
+   * @return The person identified by the id.
+   */
+  @Transactional
+  public Person read(Long id)
+  {
+    return manager.find(Person.class, id);
+  }
+
+  /**
+   * Updates an existing person in the database.
+   *
+   * @param person The existing person to be updated.
+   *
+   * @return The updated person.
+   */
+  @Transactional
+  public Person update(Person person)
+  {
+    return manager.merge(person);
+  }
+
+  /**
+   * Deletes an existing person from the database.
+   *
+   * @param person The person to be deleted.
+   */
+  @Transactional
+  public void delete(Person person)
+  {
+    person = manager.merge(person);
+    manager.remove(person);
+  }
+```
+    * Transaction semantics are a little involved, so if you need any information, you best look it up.
