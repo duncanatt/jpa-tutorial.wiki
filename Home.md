@@ -1,8 +1,7 @@
 
-Introduction to JPA.
+# Introduction to JPA
 
-This is how you would use JPA in non-container-managed persistence.
--------------------------------------------------------------------
+### This is how you would use JPA in non-container-managed persistence
 
 1. Create a `persistence.xml` configuration file in `/META-INF/persistence.xml`.
 
@@ -83,8 +82,7 @@ This is how you would use JPA in non-container-managed persistence.
         }
     ```
 
-This is how you would use JPA in container-managed persistence.
----------------------------------------------------------------
+### This is how you would use JPA in container-managed persistence  (e.g. Spring, Glassfish, JBoss)
 
 In application servers or other containers, such as Spring, you do not have to manually create the `EntityManagerFactory`, manually obtain `EntityManager` instances, or even manage transactions. These services are all provided by the container. In our example, we will consider Spring.
 
@@ -209,8 +207,11 @@ In application servers or other containers, such as Spring, you do not have to m
       </bean>
     ```
 
-Creating entities
------------------
+### This is how you would use JPA in Spring Boot
+
+This section will be tackled at a later time, as I had not the time to investigate how JPA works in Spring Boot.
+
+### Creating entities
 
 The `Person` entity used in this tutorial is created as follows:
 ```java
